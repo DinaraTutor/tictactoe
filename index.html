@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Тест на времена</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Comic Sans MS', cursive, sans-serif;
+            overflow: hidden;
+            background: linear-gradient(to bottom, #1a3a52 0%, #2d5a7b 50%, #e8f4f8 100%);
+            height: 100vh;
+        }
+
+        .game-container {
+            position: relative;
+            width: 100%;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .header {
+            position: absolute;
+            top: 20px;
+            width: 100%;
+            display: flex;
+            justify-content: space-around;
+            z-index: 100;
+            padding: 0 20px;
+        }
+
+        .score-box {
+            background: rgba(255, 255, 255, 0.9);
+            padding: 15px 25px;
+            border-radius: 15px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            font-size: 18px;
+            font-weight: bold;
+            color: #2d5a7b;
+            border: 3px solid #ff6b6b;
+        }
+
+        .correct { color: #27ae60; }
+        .wrong { color: #e74c3c; }
+
+        .snowman {
+            position: absolute;
+            bottom: 50px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 120px;
+            cursor: pointer;
+            transition: left 0.1s ease;
+            z-index: 50;
+        }
+
+        .snowflake {
+            position: absolute;
+            top: -100px;
+            background: rgba(255, 255, 255, 0.95);
+            padding: 15px 20px;
+            border-radius: 20px;
+            box-shadow: 0 0 20px rgba(135, 206, 250, 0.8);
+            font-size: 18px;
+            font-weight: bold;
+            color: #2d5a7b;
+            border: 3px solid #87ceeb;
+            animation: fall linear;
+            cursor: pointer;
+            min-width: 250px;
+            text-align: center;
+            z-index: 10;
+        }
+
+        @keyframes fall {
+            to {
+                top: 100vh;
+            }
+        }
+
+        .decoration {
+            position: absolute;
+            font-size: 40px;
+            animation: sway 3s ease-in-out infinite;
+            z-index: 5;
+        }
+
+        @keyframes sway {
+            0%, 100% { transform: rotate(-5deg); }
+            50% { transform: rotate(5deg); }
+        }
+
+        .game-over, .you-won {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(255, 255, 255, 0.95);
+            padding: 50px;
+            border-radius: 30px;
+            text-align: center;
+            display: none;
+            z-index: 200;
+            box-shadow: 0 0 50px rgba(0, 0, 0, 0.3);
+        }
+
+        .game-over h1 {
+            color: #e74c3c;
+            font-size: 48px;
+            margin-bottom: 20px;
+        }
+
+        .you-won h1 {
+            color: #27ae60;
+            font-size: 48px;
+            margin-bottom: 20px;
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        .restart-btn {
+            background: #3498db;
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 24px;
+            border-radius: 15px;
+            cursor: pointer;
+            margin-top: 20px;
+            font-weight: bold;
+        }
+
+        .restart-btn:hover {
+            background: #2980b9;
+        }
+
+        .firework {
+            position: absolute;
+            width: 5px;
+            height: 5px;
+            border-radius: 50%;
+            animation: explode 1s ease-out forwards;
+        }
+
+        @keyframes explode {
+            to {
+                transform: translate(var(--tx), var(--ty));
+                opacity: 0;
+            }
+        }
+
+        .falling-decoration {
+            position: absolute;
+            font-size: 30px;
+            animation: fallDecor 3s linear forwards;
+            z-index: 150;
+        }
+
+        @keyframes fallDecor {
+            to {
+                top: 100vh;
+                transform: rotate(360deg);
+            }
+        }
+
+        .ground {
+            position: absolute;
+            bottom: 0;
+            width: 100%;
+            height: 100px;
+            background: white;
+            border-radius: 50% 50% 0 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="header">
+            <div class="score-box">
+                ✅ Правильно: <span class="correct" id="correctCount">0</span>
+            </div>
+            <div class="score-box">
+                ❌ Ошибки: <span class="wrong" id="wrongCount">0</span>
+            </div>
+            <div class="score-box">
+                🎯 Точность: <span id="accuracy">100%</span>
+            </div>
+        </div>
+
+        <div class="decoration" style="top: 10%; left: 5%;">🎄</div>
+        <div class="decoration" style="top: 15%; right: 8%;">⭐</div>
+        <div class="decoration" style="top: 25%; left: 15%;">🎅</div>
+        <div class="decoration" style="top: 30%; right: 20%;">🎁</div>
+
+        <div class="ground"></div>
+        
+        <div class="snowman" id="snowman">
+            <svg viewBox="0 0 200 300" xmlns="http://www.w3.org/2000/svg">
+                <circle cx="100" cy="220" r="70" fill="white" stroke="#333" stroke-width="3"/>
+                <circle cx="100" cy="120" r="50" fill="white" stroke="#333" stroke-width="3"/>
+                <circle cx="100" cy="50" r="35" fill="white" stroke="#333" stroke-width="3"/>
+                <circle cx="90" cy="45" r="5" fill="black"/>
+                <circle cx="110" cy="45" r="5" fill="black"/>
+                <path d="M 85 60 Q 100 70 115 60" stroke="black" stroke-width="3" fill="none"/>
+                <polygon points="95,50 100,60 105,50" fill="orange"/>
+                <circle cx="100" cy="100" r="5" fill="black"/>
+                <circle cx="100" cy="120" r="5" fill="black"/>
+                <circle cx="100" cy="140" r="5" fill="black"/>
+                <rect x="70" y="75" width="15" height="60" fill="#8B4513" rx="5"/>
+                <rect x="115" y="75" width="15" height="60" fill="#8B4513" rx="5"/>
+                <path d="M 65 15 L 100 35 L 135 15 L 100 5 Z" fill="red"/>
+            </svg>
+        </div>
+
+        <div class="game-over" id="gameOver">
+            <h1>Игра окончена! 😢</h1>
+            <p style="font-size: 24px; color: #333;">Слишком много ошибок!</p>
+            <button class="restart-btn" onclick="restartGame()">Играть снова</button>
+        </div>
+
+        <div class="you-won" id="youWon">
+            <h1>Вы победили! 🎉</h1>
+            <p style="font-size: 24px; color: #333;">Отличная работа!</p>
+            <button class="restart-btn" onclick="restartGame()">Играть снова</button>
+        </div>
+    </div>
+
+    <script>
+        const sentences = [
+            {text: "I play football every day.", correct: true},
+            {text: "She plays the piano.", correct: true},
+            {text: "He go to school.", correct: false},
+            {text: "They are playing now.", correct: true},
+            {text: "I am eating an apple.", correct: true},
+            {text: "She is cook dinner.", correct: false},
+            {text: "We played yesterday.", correct: true},
+            {text: "He goed to the park.", correct: false},
+            {text: "I visited my friend.", correct: true},
+            {text: "They was happy.", correct: false},
+            {text: "I will go tomorrow.", correct: true},
+            {text: "She will plays tennis.", correct: false},
+            {text: "We will visit grandma.", correct: true},
+            {text: "It rains every day.", correct: true},
+            {text: "She don't like cats.", correct: false},
+            {text: "I am reading a book.", correct: true},
+            {text: "He are sleeping.", correct: false},
+            {text: "We watched TV.", correct: true},
+            {text: "I eated pizza.", correct: false},
+            {text: "They will be happy.", correct: true},
+            {text: "She is sing a song.", correct: false},
+            {text: "I have a dog.", correct: true},
+            {text: "He likes ice cream.", correct: true},
+            {text: "We was at home.", correct: false}
+        ];
+
+        let correctCount = 0;
+        let wrongCount = 0;
+        let totalCatches = 0;
+        let gameActive = true;
+        let snowmanPos = 50;
+
+        function updateStats() {
+            document.getElementById('correctCount').textContent = correctCount;
+            document.getElementById('wrongCount').textContent = wrongCount;
+            const accuracy = totalCatches > 0 ? Math.round((correctCount / totalCatches) * 100) : 100;
+            document.getElementById('accuracy').textContent = accuracy + '%';
+        }
+
+        function moveSnowman(e) {
+            if (!gameActive) return;
+            const container = document.querySelector('.game-container');
+            const containerWidth = container.offsetWidth;
+            const snowmanWidth = 120;
+            const x = e.clientX || (e.touches && e.touches[0].clientX);
+            snowmanPos = Math.max(0, Math.min(100, (x / containerWidth) * 100));
+            document.getElementById('snowman').style.left = snowmanPos + '%';
+        }
+
+        document.addEventListener('mousemove', moveSnowman);
+        document.addEventListener('touchmove', moveSnowman);
+
+        function createSnowflake() {
+            if (!gameActive) return;
+
+            const snowflake = document.createElement('div');
+            const sentence = sentences[Math.floor(Math.random() * sentences.length)];
+            
+            snowflake.className = 'snowflake';
+            snowflake.textContent = sentence.text;
+            snowflake.dataset.correct = sentence.correct;
+            
+            const startPos = Math.random() * 80 + 10;
+            snowflake.style.left = startPos + '%';
+            
+            const duration = 12000;
+            snowflake.style.animationDuration = duration + 'ms';
+            
+            document.querySelector('.game-container').appendChild(snowflake);
+
+            const checkCollision = setInterval(() => {
+                if (!gameActive) {
+                    clearInterval(checkCollision);
+                    return;
+                }
+
+                const snowflakeRect = snowflake.getBoundingClientRect();
+                const snowmanRect = document.getElementById('snowman').getBoundingClientRect();
+
+                if (snowflakeRect.bottom >= snowmanRect.top &&
+                    snowflakeRect.top <= snowmanRect.bottom &&
+                    snowflakeRect.left <= snowmanRect.right &&
+                    snowflakeRect.right >= snowmanRect.left) {
+                    
+                    clearInterval(checkCollision);
+                    totalCatches++;
+                    
+                    if (sentence.correct) {
+                        correctCount++;
+                        snowflake.style.background = 'rgba(39, 174, 96, 0.9)';
+                        if (correctCount >= 10) {
+                            winGame();
+                        }
+                    } else {
+                        wrongCount++;
+                        snowflake.style.background = 'rgba(231, 76, 60, 0.9)';
+                        if (wrongCount >= 5) {
+                            endGame();
+                        }
+                    }
+                    
+                    updateStats();
+                    setTimeout(() => snowflake.remove(), 300);
+                }
+            }, 50);
+
+            setTimeout(() => {
+                clearInterval(checkCollision);
+                if (snowflake.parentNode) {
+                    snowflake.remove();
+                }
+            }, duration);
+        }
+
+        function endGame() {
+            gameActive = false;
+            document.getElementById('gameOver').style.display = 'block';
+        }
+
+        function winGame() {
+            gameActive = false;
+            document.getElementById('youWon').style.display = 'block';
+            createFireworks();
+            createFallingDecorations();
+        }
+
+        function createFireworks() {
+            for (let i = 0; i < 5; i++) {
+                setTimeout(() => {
+                    const x = Math.random() * window.innerWidth;
+                    const y = Math.random() * window.innerHeight * 0.5;
+                    
+                    for (let j = 0; j < 30; j++) {
+                        const firework = document.createElement('div');
+                        firework.className = 'firework';
+                        firework.style.left = x + 'px';
+                        firework.style.top = y + 'px';
+                        firework.style.background = `hsl(${Math.random() * 360}, 100%, 50%)`;
+                        
+                        const angle = (j / 30) * Math.PI * 2;
+                        const distance = 100 + Math.random() * 100;
+                        firework.style.setProperty('--tx', Math.cos(angle) * distance + 'px');
+                        firework.style.setProperty('--ty', Math.sin(angle) * distance + 'px');
+                        
+                        document.body.appendChild(firework);
+                        setTimeout(() => firework.remove(), 1000);
+                    }
+                }, i * 300);
+            }
+        }
+
+        function createFallingDecorations() {
+            const decorations = ['🎄', '⭐', '🎁', '🎅', '🔔', '🎀', '❄️', '☃️'];
+            
+            for (let i = 0; i < 20; i++) {
+                setTimeout(() => {
+                    const decor = document.createElement('div');
+                    decor.className = 'falling-decoration';
+                    decor.textContent = decorations[Math.floor(Math.random() * decorations.length)];
+                    decor.style.left = Math.random() * 100 + '%';
+                    decor.style.top = '-50px';
+                    document.body.appendChild(decor);
+                    setTimeout(() => decor.remove(), 3000);
+                }, i * 200);
+            }
+        }
+
+        function restartGame() {
+            correctCount = 0;
+            wrongCount = 0;
+            totalCatches = 0;
+            gameActive = true;
+            updateStats();
+            document.getElementById('gameOver').style.display = 'none';
+            document.getElementById('youWon').style.display = 'none';
+            document.querySelectorAll('.snowflake').forEach(s => s.remove());
+        }
+
+        setInterval(() => {
+            if (gameActive) {
+                createSnowflake();
+            }
+        }, 2500);
+
+        createSnowflake();
+    </script>
+</body>
+</html>
